@@ -1,65 +1,90 @@
-import Image from "next/image";
+import ProductCard from '@/components/ProductCard';
+import Link from 'next/link';
 
-export default function Home() {
+async function getProducts(category?: string) {
+  const url = category 
+    ? `${process.env.NEXT_PUBLIC_APP_URL}/api/products?category=${category}`
+    : `${process.env.NEXT_PUBLIC_APP_URL}/api/products`;
+  
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.products || [];
+  } catch (error) {
+    console.error('Failed to fetch products:', error);
+    return [];
+  }
+}
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+  const { category } = await searchParams;
+  const products = await getProducts(category);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div>
+      <div className="flex flex-col md:flex-row justify-between items-center mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-4 md:mb-0">
+          {category ? `${category.charAt(0).toUpperCase() + category.slice(1)}` : 'All Products'}
+        </h1>
+        
+        <div className="flex space-x-2 overflow-x-auto pb-2 md:pb-0 w-full md:w-auto">
+          <Link 
+            href="/"
+            className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap ${!category ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100 border'}`}
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            All
+          </Link>
+          <Link 
+            href="/?category=watches"
+            className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap ${category === 'watches' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100 border'}`}
           >
-            Documentation
-          </a>
+            Watches
+          </Link>
+          <Link 
+            href="/?category=gadgets"
+            className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap ${category === 'gadgets' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100 border'}`}
+          >
+            Gadgets
+          </Link>
+          <Link 
+            href="/?category=clothes"
+            className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap ${category === 'clothes' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100 border'}`}
+          >
+            Clothes
+          </Link>
+          <Link 
+            href="/?category=furniture"
+            className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap ${category === 'furniture' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100 border'}`}
+          >
+            Furniture
+          </Link>
+          <Link 
+            href="/?category=medicines"
+            className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap ${category === 'medicines' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100 border'}`}
+          >
+            Medicines
+          </Link>
+          <Link 
+            href="/?category=shoes"
+            className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap ${category === 'shoes' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100 border'}`}
+          >
+            Shoes
+          </Link>
         </div>
-      </main>
+      </div>
+
+      {products.length === 0 ? (
+        <div className="text-center py-20 bg-white rounded-lg shadow-sm">
+          <p className="text-gray-500 text-lg">No products found.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          {products.map((product: any) => (
+            <ProductCard key={product._id} product={product} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
