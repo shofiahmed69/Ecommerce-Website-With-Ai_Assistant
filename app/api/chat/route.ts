@@ -21,27 +21,29 @@ export async function POST(req: Request) {
 
     await dbConnect();
 
-    // Step 1: Ask Groq to interpret the user's intent and convert it to a database query
+    // Step 1: Ask Groq to interpret the user's intent and convert it to structured search parameters
     const systemPrompt = `
       You are an intelligent e-commerce assistant.
-      Your goal is to help users find products in the database.
-      The database has a 'Product' collection with the following schema:
-      - name: String
-      - description: String
-      - price: Number
-      - category: String (enum: ['watches', 'gadgets', 'clothes', 'furniture', 'medicines', 'shoes'])
-      - stock: Number
+      Your goal is to help users find products in our store.
+
+      When a user asks about products, determine if they are searching for something specific.
+      If they are searching, return a JSON object with a 'search' property containing these optional fields:
+      - category: One of ['watches', 'gadgets', 'clothes', 'furniture', 'medicines', 'shoes']
+      - maxPrice: Number
+      - minPrice: Number
+      - query: A string to search in product name or description
       
-      When a user asks a question, determine if they are searching for products.
-      If they are searching, return a JSON object with a 'filter' property containing a valid MongoDB query object.
       If they are asking a general question (not searching), return a JSON object with a 'reply' property containing your answer.
       
       Examples:
       User: "Show me gadgets under 500"
-      Output: { "filter": { "category": "gadgets", "price": { "$lt": 500 } } }
+      Output: { "search": { "category": "gadgets", "maxPrice": 500 } }
       
       User: "I need cheap shoes"
-      Output: { "filter": { "category": "shoes", "price": { "$lt": 200 } } }
+      Output: { "search": { "category": "shoes", "maxPrice": 200 } }
+
+      User: "Looking for a luxury watch"
+      Output: { "search": { "category": "watches", "query": "luxury" } }
 
       User: "What is the quality of your medicines?"
       Output: { "reply": "All our medicines are sourced from certified pharmaceutical companies and undergo strict quality checks." }
@@ -56,12 +58,9 @@ export async function POST(req: Request) {
       ],
       model: 'llama-3.3-70b-versatile',
       temperature: 0,
-      // response_format is optional and might be causing issues with certain models/versions
-      // We will parse the response manually if needed
     });
 
     const content = completion.choices[0]?.message?.content || '{}';
-    // Clean content if it contains markdown code blocks
     const cleanContent = content.replace(/```json\n?|\n?```/g, '').trim();
 
     let result;
@@ -72,9 +71,30 @@ export async function POST(req: Request) {
       result = { reply: cleanContent };
     }
 
-    // Step 2: Execute query if filter is present
-    if (result.filter) {
-      const products = await Product.find(result.filter).limit(5);
+    // Step 2: Safely build and execute query if search parameters are present
+    if (result.search) {
+      const { category, maxPrice, minPrice, query } = result.search;
+      const mongoFilter: Record<string, unknown> = {};
+
+      if (category && ['watches', 'gadgets', 'clothes', 'furniture', 'medicines', 'shoes'].includes(category)) {
+        mongoFilter.category = category;
+      }
+
+      if (maxPrice !== undefined || minPrice !== undefined) {
+        const priceFilter: Record<string, number> = {};
+        if (maxPrice !== undefined) priceFilter.$lte = Number(maxPrice);
+        if (minPrice !== undefined) priceFilter.$gte = Number(minPrice);
+        mongoFilter.price = priceFilter;
+      }
+
+      if (query) {
+        mongoFilter.$or = [
+          { name: { $regex: query, $options: 'i' } },
+          { description: { $regex: query, $options: 'i' } }
+        ];
+      }
+
+      const products = await Product.find(mongoFilter).limit(5);
 
       if (products.length === 0) {
         return NextResponse.json({ reply: "I couldn't find any products matching your criteria." });

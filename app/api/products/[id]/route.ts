@@ -3,6 +3,7 @@ import dbConnect from '@/lib/db';
 import Product from '@/models/Product';
 import { cookies } from 'next/headers';
 import { verifyToken } from '@/lib/jwt';
+import mongoose from 'mongoose';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,14 +44,24 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const { id } = await params;
     const body = await req.json();
 
-    console.log(`PUT /api/products/${id} - Payload:`, body);
+    // Fix: Prevent Mass Assignment by explicitly picking allowed fields
+    const { name, description, price, category, image, stock } = body;
+    const updateData: Record<string, unknown> = {};
+    if (name !== undefined) updateData.name = name;
+    if (description !== undefined) updateData.description = description;
+    if (price !== undefined) updateData.price = price;
+    if (category !== undefined) updateData.category = category;
+    if (image !== undefined) updateData.image = image;
+    if (stock !== undefined) updateData.stock = stock;
+
+    console.log(`PUT /api/products/${id} - Payload:`, updateData);
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       console.log(`PUT /api/products/${id} - Invalid ID`);
       return NextResponse.json({ error: 'Invalid Product ID' }, { status: 400 });
     }
 
-    const product = await Product.findByIdAndUpdate(id, body, {
+    const product = await Product.findByIdAndUpdate(id, updateData, {
       new: true,
       runValidators: true,
     });
