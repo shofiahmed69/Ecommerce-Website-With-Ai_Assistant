@@ -40,9 +40,14 @@ export async function POST(req: Request) {
 
     await dbConnect();
     const body = await req.json();
-    console.log('POST /api/products - Payload:', body);
 
-    const product = await Product.create(body);
+    // Fix: Prevent Mass Assignment by explicitly picking allowed fields
+    const { name, description, price, category, image, stock } = body;
+    const productData = { name, description, price, category, image, stock };
+
+    console.log('POST /api/products - Payload:', productData);
+
+    const product = await Product.create(productData);
     console.log('POST /api/products - Created:', product);
 
     return NextResponse.json({ product, message: 'Product created' });
